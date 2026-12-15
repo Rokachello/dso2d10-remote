@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osciloskop DSO2D10 – predavalnica</title>
+<style>
+  :root{
+    --bg:#121417; --ch1:#f7d417; --ch2:#22e0a1; --math:#c77dff; --trig:#ff8a1f;
+    --ink:#e9ecef; --muted:#9aa3ad;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+  header{height:52px;display:flex;align-items:center;gap:14px;padding:0 18px;
+    background:#1a1d21;border-bottom:1px solid #2a2e33}
+  header h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px;white-space:nowrap}
+  header .pill,header label{white-space:nowrap}
+  @media (max-width:1100px){#connpill{display:none}}
+  .pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #444;color:var(--muted)}
+  .pill.sim{border-color:#8a6a1c;color:#ffcf5a;background:#2a2312}
+  header .sp{flex:1}
+  header label{font-size:13px;color:var(--muted)}
+  header select,header button{background:#262a30;color:var(--ink);border:1px solid #3a3f46;
+    border-radius:6px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer}
+  header button:hover,header select:hover{border-color:#5a616a}
+
+  #stage{position:relative;width:100%;display:flex;justify-content:center;align-items:flex-start;
+    padding-top:10px}
+  #scope{position:absolute;left:0;top:0;width:1600px;height:760px;transform-origin:0 0;
+    border-radius:30px;background:linear-gradient(180deg,#43474d 0%,#34373c 45%,#2b2d31 100%);
+    box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);user-select:none}
+  .abs{position:absolute}
+
+  /* zaslon */
+  #brand{left:40px;top:28px;width:808px;height:36px;display:flex;align-items:center;gap:16px;
+    color:#dfe3e7;font-weight:600;font-size:15px;letter-spacing:.6px}
+  #brand .logo{background:#e9eef4;color:#1d4f9c;font-weight:800;padding:3px 10px;border-radius:3px;
+    font-size:18px;letter-spacing:0}
+  #bezel{left:40px;top:76px;width:808px;height:500px;border-radius:10px;background:#141518;
+    box-shadow:inset 0 0 0 2px #0b0c0e, inset 0 6px 14px rgba(0,0,0,.7)}
+  #screen{left:52px;top:84px;width:784px;height:484px;background:#05070a;overflow:hidden;border-radius:3px}
+  #screen canvas{position:absolute;left:0;top:0;width:784px;height:484px}
+  #ovl{cursor:crosshair}
+  .bar{position:absolute;left:0;width:784px;height:28px;display:flex;align-items:center;gap:8px;
+    padding:0 8px;font:600 13px Consolas,"Cascadia Mono",monospace;color:#dde;white-space:nowrap}
+  #topbar{top:0;background:linear-gradient(#1b2330,#121820)}
+  #botbar{bottom:0;background:linear-gradient(#121820,#1b2330)}
+  .tag{padding:1px 7px;border-radius:3px;background:#2a3342}
+  .st-run{background:#1e7d32;color:#fff}.st-stop{background:#b3261e;color:#fff}
+  .st-wait{background:#a86b00;color:#fff}.st-auto{background:#2b5fa8;color:#fff}
+  .chbox{padding:1px 7px;border-radius:3px;color:#111;font-weight:700}
+  .chbox.off{opacity:.3}
+  #measrow{position:absolute;left:10px;bottom:32px;display:flex;gap:6px;
+    font:600 12px Consolas,monospace}
+  #measrow span{background:rgba(10,14,20,.85);border:1px solid #2c3644;padding:2px 7px;border-radius:3px}
+  #meastable{position:absolute;left:14px;top:40px;background:rgba(8,12,18,.92);border:1px solid #33404f;
+    padding:8px 12px;border-radius:4px;font:600 13px Consolas,monospace;display:none;line-height:1.55}
+  #curbox{position:absolute;left:14px;top:40px;background:rgba(8,12,18,.88);border:1px solid #33404f;
+    padding:6px 10px;border-radius:4px;font:600 12.5px Consolas,monospace;display:none;line-height:1.5}
+  #v0box{position:absolute;left:50%;top:36px;transform:translateX(-50%);background:rgba(20,26,36,.95);
+    border:1px solid #4b5a6e;padding:4px 12px;border-radius:4px;font:600 13px Consolas,monospace;display:none}
+  #toast{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(25,30,38,.96);
+    border:1px solid #556;padding:7px 14px;border-radius:5px;font-size:14px;opacity:0;transition:opacity .25s;
+    pointer-events:none;white-space:nowrap}
+  #softmenu{position:absolute;right:0;top:0;width:128px;height:484px;display:none;
+    background:linear-gradient(90deg,rgba(18,24,34,.94),rgba(24,32,46,.97));border-left:1px solid #34445a}
+  #softmenu .ttl{height:64px;display:flex;align-items:center;justify-content:center;font-weight:700;
+    font-size:15px;color:#fff;background:#24395a;border-bottom:1px solid #34445a}
+  #softmenu .it{height:70px;border-bottom:1px solid #2a3647;display:flex;flex-direction:column;
+    justify-content:center;align-items:center;cursor:pointer;text-align:center;padding:0 4px}
+  #softmenu .it:hover{background:rgba(255,255,255,.05)}
+  #softmenu .it .l{font-size:12px;color:#aab6c5}
+  #softmenu .it .v{font-size:14px;font-weight:700;color:#fff;margin-top:3px}
+  #softmenu .it.act{background:#2d4a72}
+  #softmenu .it.act .l::after{content:"  ⟳ V0";color:#ffd25a}
+  #softmenu .it.empty{cursor:default}
+
+  /* plošča */
+  .frame{position:absolute;border:1.5px solid rgba(255,255,255,.18);border-radius:10px}
+  .lbl{position:absolute;font-size:12px;font-weight:600;color:#e5e8ec;letter-spacing:.4px;
+    transform:translate(-50%,-50%);white-space:nowrap;text-align:center;line-height:1.15}
+  .lbl.big{font-size:15px;font-weight:700;letter-spacing:1px}
+  .lbl.sm{font-size:10.5px;color:#cfd4da}
+  .key{position:absolute;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    text-align:center;font-size:10.5px;font-weight:700;color:#1d1f22;line-height:1.05;
+    background:linear-gradient(#f6f6f6,#cfd1d4);box-shadow:0 2px 0 #8d9096,0 3px 6px rgba(0,0,0,.45);
+    border:2px solid transparent;transition:transform .05s}
+  .key:active{transform:translateY(2px);box-shadow:0 0 0 #8d9096,0 1px 3px rgba(0,0,0,.45)}
+  .key.lit{border-color:var(--lit);box-shadow:0 0 12px var(--lit),0 2px 0 #8d9096}
+  .rkey{position:absolute;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 40% 35%,#3b3e43,#121315);
+    box-shadow:0 2px 0 #0a0a0a,0 3px 6px rgba(0,0,0,.6);border:1px solid #000}
+  .rkey:active{transform:translateY(2px)}
+  .rkey.light{background:radial-gradient(circle at 40% 35%,#f3f3f3,#b9bcc0)}
+  .knob{position:absolute;border-radius:50%;cursor:grab;touch-action:none;
+    background:repeating-conic-gradient(#25272b 0 6deg,#3a3d42 6deg 12deg);
+    box-shadow:0 4px 10px rgba(0,0,0,.6), inset 0 0 0 2px #17181a}
+  .knob:active{cursor:grabbing}
+  .knob .cap{position:absolute;inset:16%;border-radius:50%;
+    background:radial-gradient(circle at 38% 30%,#5a5e64,#1d1f22 70%);box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
+  .knob .mark{position:absolute;left:50%;top:5%;width:3px;height:26%;margin-left:-1.5px;border-radius:2px;background:#e8e8e8}
+  .knob:hover{box-shadow:0 0 0 2px rgba(255,210,90,.55),0 4px 10px rgba(0,0,0,.6)}
+  .bnc{position:absolute;border-radius:50%;cursor:pointer;
+    background:radial-gradient(circle,#111 0 18%,#cfd3d8 19% 33%,#7c8187 34% 52%,var(--ring) 53% 100%);
+    box-shadow:0 3px 8px rgba(0,0,0,.6)}
+
+  /* velike številke za projektor */
+  #readouts{position:absolute;left:0;right:0;display:grid;gap:10px;padding:0 18px}
+  .tile{background:#1a1d22;border:1px solid #2b3037;border-left:6px solid var(--c);border-radius:10px;
+    padding:8px 14px}
+  .tile .l{font-size:14px;color:var(--muted)}
+  .tile .v{font:700 clamp(22px,3.1vw,54px)/1.1 Consolas,"Cascadia Mono",monospace;color:#fff;margin-top:2px}
+
+  #help{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10}
+  #help .card{background:#1c2026;border:1px solid #3a4048;border-radius:12px;padding:22px 28px;max-width:640px;
+    font-size:15px;line-height:1.6}
+  #help kbd{background:#2c323a;border:1px solid #444b55;border-radius:4px;padding:0 6px;font-size:13px}
+  #help h2{margin:0 0 8px;font-size:19px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Osciloskop Hantek DSO2D10</h1>
+  <span class="pill sim" id="connpill">SIMULACIJA – osciloskop ni priključen</span>
+  <span class="sp"></span>
+  <label for="sim2">CH2 ←</label>
+  <select id="sim2">
+    <option value="RC">generator skozi RC-filter (1,6 kHz)</option>
+    <option value="CAL">kalibracijski izhod 1 kHz</option>
+    <option value="MAINS">omrežna napetost 50 Hz (transformator)</option>
+  </select>
+  <button id="btnHelp">Pomoč (?)</button>
+  <button id="btnFull">Celozaslonsko</button>
+</header>
+
+<div id="stage"><div id="scope"></div></div>
+<div id="readouts"></div>
+
+<div id="help"><div class="card">
+  <h2>Pomoč</h2>
+  Vrtljive gumbe vrtiš s <b>kolescem miške</b> ali jih <b>vlečeš</b> gor/dol. <b>Dvojni klik</b> na gumb
+  POSITION ga postavi na nič, na TRIGGER LEVEL pa nastavi nivo na 50 %.<br>
+  Gumbi F1–F6 desno od zaslona izbirajo postavke menija (lahko klikneš tudi kar na meni na zaslonu).
+  Postavke z oznako <b>⟳ V0</b> nastavljaš z gumbom V0. Kurzorje lahko vlečeš z miško po zaslonu.
+  Klik na vhod CH2 zamenja simuliran signal.<br><br>
+  <kbd>Preslednica</kbd> RUN/STOP &nbsp; <kbd>S</kbd> SINGLE &nbsp; <kbd>A</kbd> AUTO SET &nbsp; <kbd>F</kbd> FORCE<br>
+  <kbd>←</kbd><kbd>→</kbd> SEC/DIV &nbsp; <kbd>↑</kbd><kbd>↓</kbd> VOLTS/DIV CH1 &nbsp; <kbd>PgUp</kbd><kbd>PgDn</kbd> nivo prožilca<br>
+  <kbd>1</kbd> <kbd>2</kbd> meni kanala &nbsp; <kbd>M</kbd> meritve &nbsp; <kbd>C</kbd> kurzorji &nbsp; <kbd>G</kbd> generator &nbsp;
+  <kbd>T</kbd> prožilec &nbsp; <kbd>Esc</kbd> zapri meni<br><br>
+  <span style="color:#9aa3ad">To je osnutek: signal je simuliran. Ko bo osciloskop priključen, bodo isti gumbi
+  pošiljali ukaze SCPI prek USB.</span>
+  <div style="text-align:right;margin-top:14px"><button onclick="toggleHelp(false)" style="font-size:14px;padding:6px 14px">Zapri</button></div>
+</div></div>
+
+<script>
+"use strict";
+// ======================================================================= konstante
+const VB=[1e-3,2e-3,5e-3,1e-2,2e-2,5e-2,.1,.2,.5,1,2,5,10];
+const TD=[2e-9,5e-9,1e-8,2e-8,5e-8,1e-7,2e-7,5e-7,1e-6,2e-6,5e-6,1e-5,2e-5,5e-5,1e-4,2e-4,5e-4,
+          1e-3,2e-3,5e-3,1e-2,2e-2,5e-2,.1,.2,.5,1,2,5,10,20,50];
+const DEPTHS=[4e3,4e4,4e5,4e6,8e6], DEPTHL=['4K','40K','400K','4M','8M'];
+const COL=['#f7d417','#22e0a1'], MCOL='#c77dff', TCOL='#ff8a1f';
+const W=784,H=484, GX0=10,GY0=32,GW=764,GH=424, DX=GW/12, DY=GH/8, CX=GX0+GW/2, CY=GY0+GH/2;
+const TAU=2*Math.PI, RC_TAU=1/(TAU*1600);
+const GEN_TYPES=['SINE','SQUARE','RAMP','EXP','NOISE','DC'];
+const GEN_SL={SINE:'Sinus',SQUARE:'Pravokotnik',RAMP:'Žaga',EXP:'Eksp.',NOISE:'Šum',DC:'DC'};
+
+function defaults(){return{
+  run:true,status:'AUTO',
+  ch:[{on:true,vi:9,probe:1,pos:1.5,coup:'DC',bw:false,inv:false},
+      {on:true,vi:9,probe:1,pos:-2,coup:'DC',bw:false,inv:false}],
+  ti:16,hpos:0,
+  trig:{src:0,slope:'R',level:0,sweep:'AUTO',prev:'AUTO',holdoff:1e-7},
+  acq:{mode:'NORMAL',avg:16,di:0},
+  disp:{type:'VECT',persist:false,grid:'FULL',bright:90},
+  cur:{mode:'OFF',src:0,ta:-2,tb:2,va:1,vb:-1,sel:'A'},
+  meas:{src:0,all:false},
+  math:{op:'OFF'},hmode:'YT',
+  gen:{on:true,type:'SINE',freq:1000,amp:2,off:0,duty:50},
+  sim2:'RC',menu:null,v0:null
+}}
+let S=defaults();
+
+// ======================================================================= pomožne
+const frac=x=>x-Math.floor(x);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const cyc=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];
+let _g=null;function gauss(){if(_g!==null){const r=_g;_g=null;return r}
+  let u=0,v=0;while(!u)u=Math.random();v=Math.random();const m=Math.sqrt(-2*Math.log(u));
+  _g=m*Math.sin(TAU*v);return m*Math.cos(TAU*v)}
+function si(v,unit,dig=3){
+  if(v==null||!isFinite(v))return '?';
+  const a=Math.abs(v);if(a===0)return '0 '+unit;
+  const P=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  const p=P.find(([m])=>a>=m*0.9995)||P[P.length-1];
+  const x=v/p[0];const d=Math.max(0,dig-1-Math.floor(Math.log10(Math.abs(x))+1e-9));
+  return x.toFixed(d).replace('.',',')+' '+p[1]+unit}
+const vdivOf=i=>VB[S.ch[i].vi]*S.ch[i].probe;
+const tdiv=()=>TD[S.ti];
+
+// ======================================================================= model signalov
+function sqWave(ph,d,f,tr){
+  const w=Math.min(tr*f,0.05);
+  if(ph<w/2)return -1+2*(ph+w/2)/w;
+  if(ph>1-w/2)return -1+2*(ph-1+w/2)/w;
+  if(Math.abs(ph-d)<w/2)return 1-2*(ph-(d-w/2))/w;
+  return ph<d?1:-1}
+function genV(t){const g=S.gen;if(!g.on)return 0;const A=g.amp/2,d=g.duty/100,ph=frac(t*g.freq);
+  switch(g.type){
+    case 'SINE':return g.off+A*Math.sin(TAU*ph);
+    case 'SQUARE':return g.off+A*sqWave(ph,d,g.freq,8e-9);
+    case 'RAMP':return g.off+A*(ph<d?-1+2*ph/Math.max(d,1e-6):1-2*(ph-d)/Math.max(1-d,1e-6));
+    case 'EXP':return g.off+A*(2*(1-Math.exp(-5*ph))/(1-Math.exp(-5))-1);
+    case 'NOISE':return g.off+A*0.35*gauss();
+    default:return g.off}}
+const calV=t=>2.5*(sqWave(frac(t*1000),0.5,1000,2e-7)+1);
+const mainsV=t=>3*Math.sin(TAU*50*t)+0.12*Math.sin(3*TAU*50*t+0.3);
+let rcC={key:null};
+function rcV(t){const g=S.gen;if(!g.on)return 0;const T=periodOf(0);
+  if(!T)return g.type==='DC'?g.off:g.off+g.amp/2*0.08*gauss();
+  const key=[g.type,g.freq,g.amp,g.off,g.duty].join();
+  if(rcC.key!==key){const M=2048,dt=T/M,al=1-Math.exp(-dt/RC_TAU);
+    let m=0;for(let k=0;k<M;k++)m+=genV(k*dt);let y=m/M;
+    const K=Math.min(200,Math.ceil(6*RC_TAU/T)+2),arr=new Float32Array(M);
+    for(let p=0;p<K;p++)for(let k=0;k<M;k++){y+=al*(genV(k*dt)-y);if(p===K-1)arr[k]=y}
+    rcC={key,M,y:arr}}
+  const p=frac(t/T)*rcC.M,k=Math.floor(p),a=p-k;return rcC.y[k]*(1-a)+rcC.y[(k+1)%rcC.M]*a}
+function periodOf(i){
+  if(i===0||(i===1&&S.sim2==='RC')){const g=S.gen;return g.on&&g.type!=='NOISE'&&g.type!=='DC'?1/g.freq:null}
+  return S.sim2==='CAL'?1e-3:0.02}
+function actual(i,t){if(i===0)return genV(t);return S.sim2==='RC'?rcV(t):S.sim2==='CAL'?calV(t):mainsV(t)}
+let means=[0,0];
+function meanOf(i){const T=periodOf(i)||1e-3;let s=0;for(let k=0;k<256;k++)s+=actual(i,k*T/256);return s/256}
+function disp(i,t){const c=S.ch[i];if(c.coup==='GND')return 0;let v=actual(i,t);
+  if(c.coup==='AC')v-=means[i];v*=c.probe;return c.inv?-v:v}
+
+// ======================================================================= zajem
+function findTrig(){const tr=S.trig,i=tr.src,T=periodOf(i);if(!T)return null;
+  const M=1024;let prev=disp(i,0);
+  for(let k=1;k<=M;k++){const v=disp(i,k*T/M);
+    const up=prev<tr.level&&v>=tr.level,dn=prev>tr.level&&v<=tr.level;
+    if((tr.slope==='R'&&up)||(tr.slope==='F'&&dn)||(tr.slope==='E'&&(up||dn))){
+      const a=(tr.level-prev)/(v-prev||1e-12);return (k-1+a)*T/M+T*7}
+    prev=v}
+  return null}
+function noiseOf(i){const c=S.ch[i];let s=0.022*vdivOf(i)+0.0008*c.probe;
+  if(c.bw)s*=0.6;if(S.acq.mode==='AVERAGE')s/=Math.sqrt(S.acq.avg);if(S.acq.mode==='HRES')s/=3;
+  return c.coup==='GND'?s*0.5:s}
+let frame=null,newFrame=false;
+function acquire(){
+  if(!S.run)return;
+  means=[meanOf(0),meanOf(1)];
+  let t0=findTrig(),trig=t0!==null;
+  if(!trig){if(S.trig.sweep!=='AUTO'){S.status='WAIT';return}t0=Math.random()*0.37}
+  else t0+=gauss()*2e-11;
+  const td=tdiv(),win=12*td,nOn=S.ch.filter(c=>c.on).length||1;
+  const sr=Math.min(nOn>1?5e8:1e9,DEPTHS[S.acq.di]/win);
+  let n=Math.floor(sr*win)+1,real=true;if(n>1500){n=1500;real=false}n=Math.max(n,2);
+  const dt=win/(n-1),trel=new Float64Array(n);
+  for(let k=0;k<n;k++)trel[k]=S.hpos+(-6*td)+k*dt;
+  const chs=[0,1].map(i=>{const y=new Float32Array(n),yc=new Float32Array(n),sg=noiseOf(i);
+    for(let k=0;k<n;k++){const v=disp(i,t0+trel[k]);yc[k]=v;y[k]=v+gauss()*sg}
+    return{y,yc,sg}});
+  frame={n,real,sr,trel,chs,td,trig};newFrame=true;
+  S.status=trig?"TD":'AUTO';
+  if(S.trig.sweep==='SINGLE'){S.run=false;S.status='STOP';S.trig.sweep=S.trig.prev;refreshKeys()}
+}
+
+// ======================================================================= meritve
+function measure(i){if(!frame)return null;const f=frame,c=f.chs[i],n=f.n;
+  let mx=-1e99,mn=1e99,s=0,s2=0;for(let k=0;k<n;k++){const v=c.y[k];if(v>mx)mx=v;if(v<mn)mn=v;s+=v;s2+=v*v}
+  let cmx=-1e99,cmn=1e99;for(let k=0;k<n;k++){const v=c.yc[k];if(v>cmx)cmx=v;if(v<cmn)cmn=v}
+  const mid=(cmx+cmn)/2,hy=(cmx-cmn)*0.1;let st=c.yc[0]>mid,cr=[],above=0;
+  for(let k=1;k<n;k++){const v=c.yc[k];if(v>mid)above++;
+    if(!st&&v>mid+hy){st=true;let j=k;while(j>0&&c.yc[j-1]>mid)j--;
+      const y0=c.yc[Math.max(j-1,0)],y1=c.yc[j],a=j>0&&y1!==y0?(mid-y0)/(y1-y0):0;
+      cr.push(j>0?f.trel[j-1]+a*(f.trel[j]-f.trel[j-1]):f.trel[0])}else if(st&&v<mid-hy)st=false}
+  let per=null;if(cr.length>=2&&cmx-cmn>1e-9)per=(cr[cr.length-1]-cr[0])/(cr.length-1);
+  return{vmax:mx,vmin:mn,vpp:mx-mn,vavg:s/n,vrms:Math.sqrt(s2/n),per,freq:per?1/per:null,
+    duty:per?above/(n-1)*100:null}}
+
+// ======================================================================= gradnja plošče
+const scope=document.getElementById('scope');
+function el(tag,cls,css,html){const e=document.createElement(tag);if(cls)e.className=cls;
+  if(css)Object.assign(e.style,css);if(html!=null)e.innerHTML=html;scope.appendChild(e);return e}
+function px(o){const r={};for(const k in o)r[k]=typeof o[k]==='number'?o[k]+'px':o[k];return r}
+function lbl(x,y,t,cls=''){return el('div','lbl '+cls,px({left:x,top:y}),t)}
+
+el('div','abs',px({left:40,top:28,width:808,height:36}),'').id='brand';
+document.getElementById('brand').innerHTML='<span class="logo">Hantek</span><span>DSO2D10</span><span>2CH</span><span style="font-weight:500;color:#c9ced4">DIGITAL STORAGE OSCILLOSCOPE</span>';
+el('div','abs',null,'').id='bezel';
+const scr=el('div','abs',null,'');scr.id='screen';
+scr.innerHTML=`<canvas id="cg"></canvas><canvas id="ct"></canvas><canvas id="ovl"></canvas>
+  <div class="bar" id="topbar"></div><div class="bar" id="botbar"></div>
+  <div id="measrow"></div><div id="meastable"></div><div id="curbox"></div><div id="v0box"></div>
+  <div id="softmenu"></div><div id="toast"></div>`;
+
+// tipke F
+lbl(880,92,'MENU<br>ON/OFF','sm');
+const FY=[116,183,253,323,393,463,533];
+FY.forEach((y,k)=>{const b=el('div','rkey',px({left:862,top:y-18,width:36,height:36}));
+  lbl(880,y,'F'+k,'sm').style.pointerEvents='none';b.title='F'+k;b.onclick=()=>fkey(k)});
+// vklop in USB (okras)
+el('div','rkey light',px({left:58,top:648,width:40,height:40})).title='Vklop';
+lbl(78,668,'⏻','sm').style.color='#333';
+el('div','frame',px({left:150,top:628,width:520,height:76}));
+el('div','abs',px({left:200,top:652,width:56,height:26,border:'3px solid #9aa0a6',borderRadius:'4px',background:'#0d0e10'}));
+lbl(228,640,'USB','sm');
+lbl(470,666,'FAST WAVEFORM CAPTURE<br>WVGA (800×480) TFT LCD','sm');
+
+// okvirji
+el('div','frame',px({left:935,top:38,width:395,height:194}));
+el('div','frame',px({left:1340,top:38,width:142,height:132}));
+el('div','frame',px({left:935,top:244,width:300,height:334}));
+el('div','frame',px({left:1245,top:244,width:180,height:334}));
+lbl(1085,262,'VERTICAL','big');lbl(1335,262,'HORIZONTAL','big');
+
+const KEYS={};
+function key(id,x,y,w,h,text,fn,lit){const k=el('div','key',px({left:x,top:y,width:w,height:h}),text);
+  k.onclick=fn;KEYS[id]={el:k,lit};return k}
+function rkey(id,x,y,r,text,fn,ly){const k=el('div','rkey',px({left:x-r,top:y-r,width:2*r,height:2*r}));
+  k.onclick=fn;if(text)lbl(x,ly??(y-r-11),text,'sm');KEYS[id]={el:k};return k}
+
+key('save',1035,60,72,32,'SAVE/<br>RECALL',()=>openMenu('SAVE'));
+key('measure',1117,60,72,32,'MEASURE',()=>openMenu('MEASURE'));
+key('acquire',1199,60,72,32,'ACQUIRE',()=>openMenu('ACQUIRE'));
+key('utility',1035,106,72,32,'UTILITY',()=>openMenu('UTILITY'));
+key('cursor',1117,106,72,32,'CURSOR',()=>openMenu('CURSOR'),()=>S.cur.mode!=='OFF'?'#7fd0ff':null);
+key('display',1199,106,72,32,'DISPLAY',()=>openMenu('DISPLAY'));
+rkey('default',975,200,13,'DEFAULT SETUP',defaultSetup);
+rkey('help',1065,200,13,'HELP',()=>toggleHelp(true));
+rkey('usb',1155,200,13,'SAVE TO USB',savePNG);
+rkey('decode',1245,200,13,'DECODE',()=>toast('Dekodiranje vodil: pride v pravem programu'));
+key('auto',1352,50,58,34,'AUTO<br>SET',autoSet);
+key('run',1416,76,58,34,'RUN/<br>STOP',runStop,()=>S.run?'#2ee66b':'#ff3b30');
+key('single',1352,122,58,34,'SINGLE<br>SEQ',single,()=>S.trig.sweep==='SINGLE'&&S.run?'#ff9f1a':null);
+lbl(1530,118,'TRIGGER','big');lbl(1530,142,'LEVEL','sm');
+key('ch1',950,352,62,34,'CH1<br>MENU',()=>chKey(0),()=>S.ch[0].on?COL[0]:null);
+key('math',1054,352,62,34,'MATH<br>MENU',()=>openMenu('MATH'),()=>S.math.op!=='OFF'?MCOL:null);
+key('ch2',1158,352,62,34,'CH2<br>MENU',()=>chKey(1),()=>S.ch[1].on?COL[1]:null);
+key('horiz',1304,352,62,34,'HORIZ<br>MENU',()=>openMenu('HORIZ'),()=>S.hmode==='XY'?'#7fd0ff':null);
+key('trigm',1450,250,62,34,'TRIG<br>MENU',()=>openMenu('TRIG'));
+key('force',1450,300,62,34,'FORCE<br>TRIG',force);
+el('div','frame',px({left:1440,top:370,width:82,height:130}));
+key('gen',1450,382,62,34,'WAVE<br>GEN',()=>openMenu('GEN'),()=>S.gen.on?'#7fd0ff':null);
+rkey('burst',1481,452,15,null,()=>toast('Burst: pride v pravem programu'));lbl(1481,480,'BURST','sm');
+
+// vhodi
+function bnc(x,y,r,ring,title,fn){const b=el('div','bnc',px({left:x-r,top:y-r,width:2*r,height:2*r}));
+  b.style.setProperty('--ring',ring);b.title=title;b.onclick=fn;return b}
+lbl(990,618,'CH1','big').style.color=COL[0];lbl(1180,618,'CH2','big').style.color=COL[1];
+bnc(990,668,30,'#c9a90a','CH1 ← izhod generatorja',()=>toast('CH1 je v simulaciji povezan na izhod generatorja (WAVE GEN)'));
+bnc(1180,668,30,'#18a877','Klikni za drug signal na CH2',()=>{const o=['RC','CAL','MAINS'];S.sim2=cyc(o,S.sim2);
+  document.getElementById('sim2').value=S.sim2;toast('CH2 ← '+document.getElementById('sim2').selectedOptions[0].text)});
+lbl(1085,654,'300V<br>CAT II','sm');
+lbl(1335,618,'EXT TRIG/GEN OUT','sm');bnc(1335,668,26,'#8b9096','Izhod generatorja',()=>openMenu('GEN'));
+lbl(1505,628,'≈5V@1kHz ⎍','sm');
+el('div','abs',px({left:1478,top:650,width:14,height:30,background:'linear-gradient(#e0e0e0,#9a9a9a)',borderRadius:'3px'}));
+el('div','abs',px({left:1512,top:650,width:14,height:30,background:'linear-gradient(#e0e0e0,#9a9a9a)',borderRadius:'3px'}));
+lbl(1519,694,'⏚','sm');
+
+// vrtljivi gumbi
+const KNOBS={};
+function knob(id,x,y,r,title){const k=el('div','knob',px({left:x-r,top:y-r,width:2*r,height:2*r}));
+  k.innerHTML='<div class="cap"></div><div class="mark"></div>';k.title=title;KNOBS[id]={el:k,ang:0};
+  k.addEventListener('wheel',e=>{e.preventDefault();turn(id,e.deltaY<0?1:-1)},{passive:false});
+  let sy=0,sx=0,done=0,drag=false;
+  k.addEventListener('pointerdown',e=>{k.setPointerCapture(e.pointerId);sy=e.clientY;sx=e.clientX;done=0;drag=true});
+  k.addEventListener('pointermove',e=>{if(!drag)return;const d=Math.floor(((sy-e.clientY)+(e.clientX-sx))/12);
+    while(done<d){done++;turn(id,1)}while(done>d){done--;turn(id,-1)}});
+  k.addEventListener('pointerup',()=>drag=false);
+  k.addEventListener('dblclick',()=>push(id));
+  return k}
+knob('v0',985,110,27,'V0 – večnamenski gumb');lbl(985,64,'V0','sm');lbl(985,152,'MENU','sm');
+knob('tlev',1530,186,24,'Nivo prožilca (dvojni klik = 50 %)');
+knob('pos1',990,306,22,'Položaj CH1 (dvojni klik = 0)');knob('pos2',1180,306,22,'Položaj CH2 (dvojni klik = 0)');
+lbl(990,276,'▲ POSITION ▼','sm');lbl(1180,276,'▲ POSITION ▼','sm');
+lbl(1085,424,'∿ VOLTS/DIV ∿','sm');
+knob('vd1',990,480,38,'VOLTS/DIV CH1');knob('vd2',1180,480,38,'VOLTS/DIV CH2');
+lbl(1335,276,'◀ POSITION ▶','sm');knob('hpos',1335,306,22,'Vodoravni položaj (dvojni klik = 0)');
+lbl(1335,424,'SEC/DIV','sm');knob('tdiv',1335,480,40,'SEC/DIV');
+
+// ======================================================================= akcije
+function turn(id,dir){const K=KNOBS[id];K.ang+=dir*18;K.el.style.transform=`rotate(${K.ang}deg)`;
+  const td=tdiv();
+  switch(id){
+    case 'pos1':case 'pos2':{const c=S.ch[id==='pos1'?0:1];c.pos=clamp(Math.round((c.pos+dir*0.1)*10)/10,-5,5);break}
+    case 'vd1':case 'vd2':{const i=id==='vd1'?0:1,c=S.ch[i];c.vi=clamp(c.vi-dir,0,VB.length-1);break}
+    case 'hpos':S.hpos=S.hpos-dir*0.1*td;if(Math.abs(S.hpos)<td*1e-6)S.hpos=0;break;
+    case 'tdiv':{const old=td;S.ti=clamp(S.ti-dir,0,TD.length-1);S.hpos=S.hpos*TD[S.ti]/old;break}
+    case 'tlev':{const i=S.trig.src;S.trig.level+=dir*0.1*vdivOf(i);break}
+    case 'v0':v0Turn(dir);break}
+  if(!S.run)redrawStopped=true}
+function push(id){switch(id){
+  case 'pos1':S.ch[0].pos=0;break;case 'pos2':S.ch[1].pos=0;break;case 'hpos':S.hpos=0;break;
+  case 'tlev':trig50();break}}
+function trig50(){const i=S.trig.src;means=[meanOf(0),meanOf(1)];const T=periodOf(i)||1e-3;
+  let mx=-1e99,mn=1e99;for(let k=0;k<512;k++){const v=disp(i,k*T/512);if(v>mx)mx=v;if(v<mn)mn=v}
+  S.trig.level=(mx+mn)/2}
+function runStop(){if(S.run){S.run=false;S.status='STOP'}else{S.run=true;if(S.trig.sweep==='SINGLE')S.trig.sweep=S.trig.prev}refreshKeys()}
+function single(){if(S.trig.sweep!=='SINGLE')S.trig.prev=S.trig.sweep;S.trig.sweep='SINGLE';S.run=true;S.status='WAIT';refreshKeys()}
+function force(){const sw=S.trig.sweep,lv=S.trig.level;S.trig.sweep='AUTO';S.trig.level=1e9;const r=S.run;S.run=true;
+  acquire();S.trig.sweep=sw;S.trig.level=lv;S.run=r&&sw!=='SINGLE';if(sw==='SINGLE'){S.trig.sweep=S.trig.prev;S.status='STOP'}refreshKeys()}
+function chKey(i){const c=S.ch[i],m='CH'+(i+1);
+  if(!c.on){c.on=true;openMenu(m,true)}else if(S.menu===m){c.on=false;closeMenu()}else openMenu(m,true);refreshKeys()}
+function defaultSetup(){const sim=S.sim2;S=defaults();S.sim2=sim;rcC.key=null;closeMenu();refreshKeys();toast('Privzete nastavitve')}
+function autoSet(){means=[meanOf(0),meanOf(1)];const on=[0,1].filter(i=>S.ch[i].on);if(!on.length)S.ch[0].on=true;
+  const chans=[0,1].filter(i=>S.ch[i].on),two=chans.length>1;
+  for(const i of chans){const c=S.ch[i],T=periodOf(i)||1e-3;let mx=-1e99,mn=1e99;
+    for(let k=0;k<512;k++){const v=disp(i,k*T/512);if(v>mx)mx=v;if(v<mn)mn=v}
+    const vpp=Math.max(mx-mn,1e-3),lim=two?3.2:6;let vi=VB.length-1;
+    for(let j=0;j<VB.length;j++)if(vpp/(VB[j]*c.probe)<=lim){vi=j;break}
+    c.vi=vi;const mid=(mx+mn)/2;c.pos=Math.round((two?(i===chans[0]?2:-2):0)*10-mid/vdivOf(i)*10)/10}
+  if(!S.ch[S.trig.src].on)S.trig.src=chans[0];
+  const T=periodOf(S.trig.src);let ti=17;if(T){ti=TD.length-1;for(let j=0;j<TD.length;j++)if(12*TD[j]>=2.5*T){ti=j;break}}
+  S.ti=ti;S.hpos=0;S.trig.slope='R';S.trig.sweep='AUTO';S.trig.prev='AUTO';trig50();S.run=true;S.hmode='YT';
+  refreshKeys();toast('AUTO SET')}
+
+// ======================================================================= meniji
+function onoff(b){return b?'Vklop':'Izklop'}
+function chMenu(i){const c=S.ch[i];return{t:'CH'+(i+1),c:COL[i],it:[
+  {l:'Sklopitev',v:c.coup,a:()=>c.coup=cyc(['DC','AC','GND'],c.coup)},
+  {l:'Omejitev BW',v:c.bw?'20 MHz':'Polna',a:()=>c.bw=!c.bw},
+  {l:'Sonda',v:c.probe+'X',a:()=>{const o=c.probe;c.probe=cyc([1,10,100],c.probe);if(S.trig.src===i)S.trig.level*=c.probe/o}},
+  {l:'Obrni',v:onoff(c.inv),a:()=>c.inv=!c.inv},
+  {l:'Položaj',v:'na 0',a:()=>c.pos=0},
+  {l:'Kanal',v:onoff(c.on),a:()=>c.on=!c.on}]}}
+const MENUS={
+  CH1:()=>chMenu(0),CH2:()=>chMenu(1),
+  TRIG:()=>({t:'Prožilec',it:[
+    {l:'Tip',v:'Rob',a:()=>toast('V osnutku je na voljo prožilec na rob')},
+    {l:'Vir',v:'CH'+(S.trig.src+1),a:()=>{S.trig.src=1-S.trig.src;trig50()}},
+    {l:'Fronta',v:{R:'↑ Naraščajoča',F:'↓ Padajoča',E:'↕ Obe'}[S.trig.slope],a:()=>S.trig.slope=cyc(['R','F','E'],S.trig.slope)},
+    {l:'Način',v:{AUTO:'Auto',NORMAL:'Normal',SINGLE:'Single'}[S.trig.sweep],a:()=>{
+      const n=cyc(['AUTO','NORMAL','SINGLE'],S.trig.sweep);if(n==='SINGLE')single();else{S.trig.sweep=n;S.trig.prev=n}}},
+    {l:'Nivo',v:'na 50 %',a:trig50},
+    {l:'Zadrževanje',v:si(S.trig.holdoff,'s'),v0:'holdoff'}]}),
+  ACQUIRE:()=>({t:'Zajem',it:[
+    {l:'Način',v:{NORMAL:'Normal',PEAK:'Vršni',AVERAGE:'Povprečje',HRES:'Visoka loč.'}[S.acq.mode],
+      a:()=>S.acq.mode=cyc(['NORMAL','PEAK','AVERAGE','HRES'],S.acq.mode)},
+    {l:'Povprečenje',v:S.acq.avg+'×',a:()=>S.acq.avg=cyc([4,8,16,32,64,128],S.acq.avg)},
+    {l:'Globina pomnilnika',v:DEPTHL[S.acq.di],a:()=>S.acq.di=(S.acq.di+1)%DEPTHS.length},
+    {l:'Vzorčenje',v:frame?si(frame.sr,'Sa/s'):'–'},{},{}]}),
+  DISPLAY:()=>({t:'Prikaz',it:[
+    {l:'Tip',v:S.disp.type==='VECT'?'Vektorji':'Točke',a:()=>S.disp.type=S.disp.type==='VECT'?'DOTS':'VECT'},
+    {l:'Obstojnost',v:onoff(S.disp.persist),a:()=>{S.disp.persist=!S.disp.persist;clearTrace=true}},
+    {l:'Mreža',v:{FULL:'Polna',AXES:'Osi',NONE:'Brez'}[S.disp.grid],a:()=>S.disp.grid=cyc(['FULL','AXES','NONE'],S.disp.grid)},
+    {l:'Svetlost',v:S.disp.bright+' %',v0:'bright'},
+    {l:'Počisti',v:'zaslon',a:()=>clearTrace=true},{}]}),
+  CURSOR:()=>({t:'Kurzorji',it:[
+    {l:'Način',v:{OFF:'Izklop',TIME:'Čas',VOLT:'Napetost'}[S.cur.mode],a:()=>S.cur.mode=cyc(['OFF','TIME','VOLT'],S.cur.mode)},
+    {l:'Vir',v:'CH'+(S.cur.src+1),a:()=>S.cur.src=1-S.cur.src},
+    {l:'Premikaj',v:S.cur.sel,v0:'cursor',a:()=>{S.cur.sel=cyc(['A','B','AB'],S.cur.sel)}},
+    {l:'Namig',v:'vleci z miško'},{},{}]}),
+  MEASURE:()=>({t:'Meritve',it:[
+    {l:'Vir',v:'CH'+(S.meas.src+1),a:()=>S.meas.src=1-S.meas.src},
+    {l:'Vse meritve',v:onoff(S.meas.all),a:()=>S.meas.all=!S.meas.all},{},{},{},{}]}),
+  MATH:()=>({t:'Matematika',c:MCOL,it:[
+    {l:'Operacija',v:{OFF:'Izklop',ADD:'A + B',SUB:'A − B',MUL:'A × B',FFT:'FFT (A)'}[S.math.op],
+      a:()=>S.math.op=cyc(['OFF','ADD','SUB','MUL','FFT'],S.math.op)},
+    {l:'Vir A',v:'CH1'},{l:'Vir B',v:'CH2'},{l:'FFT okno',v:'Hann'},{},{}]}),
+  HORIZ:()=>({t:'Vodoravno',it:[
+    {l:'Način',v:S.hmode==='YT'?'Y–T':'X–Y',a:()=>S.hmode=S.hmode==='YT'?'XY':'YT'},
+    {l:'Položaj',v:'na 0',a:()=>S.hpos=0},{},{},{},{}]}),
+  GEN:()=>{const g=S.gen;return{t:'Generator',it:[
+    {l:'Izhod',v:onoff(g.on),a:()=>g.on=!g.on},
+    {l:'Oblika',v:GEN_SL[g.type],a:()=>g.type=cyc(GEN_TYPES,g.type)},
+    {l:'Frekvenca',v:si(g.freq,'Hz',4),v0:'freq'},
+    {l:'Amplituda',v:si(g.amp,'Vpp'),v0:'amp'},
+    {l:'Offset',v:si(g.off,'V'),v0:'off'},
+    {l:'Delovni cikel',v:g.duty+' %',v0:'duty'}]}},
+  SAVE:()=>({t:'Shrani',it:[
+    {l:'Nastavitve',v:'shrani',a:()=>{localStorage.setItem('dso_setup',JSON.stringify(S));toast('Nastavitve shranjene')}},
+    {l:'Nastavitve',v:'naloži',a:()=>{const j=localStorage.getItem('dso_setup');if(!j)return toast('Ni shranjenih nastavitev');
+      S=Object.assign(defaults(),JSON.parse(j));S.menu='SAVE';rcC.key=null;document.getElementById('sim2').value=S.sim2;toast('Nastavitve naložene')}},
+    {l:'Posnetek zaslona',v:'PNG',a:savePNG},{},{},{}]}),
+  UTILITY:()=>({t:'Sistem',it:[{l:'Način',v:'Simulacija'},{l:'Jezik',v:'Slovenščina'},{l:'Različica',v:'osnutek 0.1'},{},{},{}]}),
+};
+function openMenu(m,keep){if(S.menu===m&&!keep){closeMenu();return}S.menu=m;S.v0=null;renderMenu()}
+function closeMenu(){S.menu=null;S.v0=null;renderMenu()}
+function fkey(k){if(k===0){if(S.menu)closeMenu();return}if(!S.menu)return;
+  const it=MENUS[S.menu]().it[k-1];if(!it||!it.l)return;
+  if(it.v0)S.v0=it.v0;if(it.a)it.a();renderMenu();refreshKeys();redrawStopped=true}
+function renderMenu(){const sm=document.getElementById('softmenu');if(!S.menu){sm.style.display='none';return}
+  const m=MENUS[S.menu]();sm.style.display='block';
+  sm.innerHTML=`<div class="ttl" style="${m.c?'box-shadow:inset 0 -4px 0 '+m.c:''}">${m.t}</div>`+
+    m.it.map((it,k)=>it.l?`<div class="it${it.v0&&S.v0===it.v0?' act':''}" data-k="${k+1}"><span class="l">${it.l}</span><span class="v">${it.v??''}</span></div>`
+      :`<div class="it empty"></div>`).join('');
+  sm.querySelectorAll('.it[data-k]').forEach(d=>d.onclick=()=>fkey(+d.dataset.k))}
+function v0Turn(dir){const g=S.gen;
+  switch(S.v0){
+    case 'freq':{const st=Math.pow(10,Math.floor(Math.log10(g.freq*(dir<0?0.9999:1)))-1);g.freq=clamp(Math.round((g.freq+dir*st)/st)*st,0.1,25e6);break}
+    case 'amp':g.amp=clamp(Math.round((g.amp+dir*(g.amp<0.2||(g.amp<=0.2&&dir<0)?0.01:0.1))*100)/100,0.01,3.5);break;
+    case 'off':g.off=clamp(Math.round((g.off+dir*0.05)*100)/100,-3.5,3.5);break;
+    case 'duty':g.duty=clamp(g.duty+dir,1,99);break;
+    case 'holdoff':S.trig.holdoff=clamp(S.trig.holdoff*(dir>0?1.25:0.8),8e-9,10);break;
+    case 'bright':S.disp.bright=clamp(S.disp.bright+dir*5,10,100);break;
+    case 'cursor':{const c=S.cur,d=dir*0.05;if(c.mode==='TIME'){if(c.sel!=='B')c.ta+=d;if(c.sel!=='A')c.tb+=d}
+      else{if(c.sel!=='B')c.va+=d;if(c.sel!=='A')c.vb+=d}break}
+    default:toast('V0: najprej izberi postavko z oznako ⟳ V0 v meniju');return}
+  renderMenu()}
+
+// ======================================================================= risanje
+const cg=document.getElementById('cg'),ct=document.getElementById('ct'),co=document.getElementById('ovl');
+const xg=cg.getContext('2d'),xt=ct.getContext('2d'),xo=co.getContext('2d');
+let SCALE=1,DPR=1,clearTrace=true,redrawStopped=true;
+function fit(){const hdr=52,avail=innerHeight-hdr-10;const tilesH=Math.max(90,Math.min(150,avail*0.17));
+  SCALE=Math.min((innerWidth-24)/1600,(avail-tilesH-14)/760);
+  scope.style.transform=`scale(${SCALE})`;scope.style.left=((innerWidth-1600*SCALE)/2)+'px';
+  document.getElementById('stage').style.height=(760*SCALE+10)+'px';
+  const ro=document.getElementById('readouts');ro.style.top=(hdr+760*SCALE+22)+'px';
+  DPR=window.devicePixelRatio||1;
+  for(const c of [cg,ct,co]){c.width=Math.round(W*SCALE*DPR);c.height=Math.round(H*SCALE*DPR)}
+  for(const x of [xg,xt,xo])x.setTransform(SCALE*DPR,0,0,SCALE*DPR,0,0);
+  clearTrace=true;redrawStopped=true}
+addEventListener('resize',fit);
+
+function drawGrid(x){x.fillStyle='#05070a';x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(160,175,195,.55)';x.lineWidth=1;x.strokeRect(GX0+.5,GY0+.5,GW-1,GH-1);
+  x.fillStyle='rgba(150,165,185,.45)';
+  if(S.disp.grid==='FULL'){for(let i=1;i<12;i++)for(let j=0;j<=40;j++)x.fillRect(GX0+i*DX-.6,GY0+j*GH/40-.6,1.2,1.2);
+    for(let j=1;j<8;j++)for(let i=0;i<=60;i++)x.fillRect(GX0+i*GW/60-.6,GY0+j*DY-.6,1.2,1.2)}
+  if(S.disp.grid!=='NONE'){x.fillStyle='rgba(170,185,205,.6)';
+    for(let i=0;i<=60;i++)x.fillRect(GX0+i*GW/60-.5,CY-3,1,6);for(let j=0;j<=40;j++)x.fillRect(CX-3,GY0+j*GH/40-.5,6,1)}}
+
+function traceXY(i,f){const c=S.ch[i],vd=vdivOf(i),td=tdiv(),t=f.trel,y=f.chs[i].y;
+  const X=k=>CX+((t[k]-S.hpos)/td)*DX,Y=v=>CY-(v/vd+c.pos)*DY;return{X,Y,y}}
+function drawTraces(x,f){
+  x.save();x.beginPath();x.rect(GX0,GY0,GW,GH);x.clip();x.globalAlpha=S.disp.bright/100;
+  if(S.hmode==='XY'){x.fillStyle=COL[0];const a=f.chs[0].y,b=f.chs[1].y,v1=vdivOf(0),v2=vdivOf(1);
+    x.strokeStyle='#e6f04a';x.lineWidth=1.6;x.beginPath();
+    for(let k=0;k<f.n;k++){const px_=CX+(a[k]/v1+S.ch[0].pos)*DY,py=CY-(b[k]/v2+S.ch[1].pos)*DY;k?x.lineTo(px_,py):x.moveTo(px_,py)}
+    x.stroke();x.restore();return}
+  for(const i of [1,0]){if(!S.ch[i].on)continue;const {X,Y,y}=traceXY(i,f);x.strokeStyle=COL[i];x.fillStyle=COL[i];
+    if(S.acq.mode==='PEAK'){x.lineWidth=1.2;x.beginPath();const sg=f.chs[i].sg*2.2,yc=f.chs[i].yc;
+      for(let k=0;k<f.n;k++){const xx=X(k);x.moveTo(xx,Y(yc[k]-sg*Math.abs(gauss())));x.lineTo(xx,Y(yc[k]+sg*Math.abs(gauss())))}x.stroke()}
+    if(S.disp.type==='DOTS'){for(let k=0;k<f.n;k++)x.fillRect(X(k)-1.2,Y(y[k])-1.2,2.4,2.4)}
+    else{x.lineWidth=1.8;x.lineJoin='round';x.beginPath();for(let k=0;k<f.n;k++){const xx=X(k),yy=Y(y[k]);k?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
+      if(f.real&&f.n<120)for(let k=0;k<f.n;k++)x.fillRect(X(k)-1.6,Y(y[k])-1.6,3.2,3.2)}}
+  if(S.math.op!=='OFF')drawMath(x,f);
+  x.restore()}
+function drawMath(x,f){x.strokeStyle=MCOL;x.lineWidth=1.6;const a=f.chs[0].y,b=f.chs[1].y,td=tdiv();
+  if(S.math.op==='FFT'){const N=1024,re=new Float64Array(N),im=new Float64Array(N);
+    for(let k=0;k<N;k++){const p=k*(f.n-1)/(N-1),j=Math.floor(p),r=p-j;re[k]=(a[j]*(1-r)+(a[Math.min(j+1,f.n-1)])*r)*(0.5-0.5*Math.cos(TAU*k/(N-1)))}
+    fft(re,im);const fs=(N-1)/(f.trel[f.n-1]-f.trel[0]);x.beginPath();
+    for(let k=1;k<N/2;k++){const amp=Math.hypot(re[k],im[k])/N*4,db=20*Math.log10(amp/Math.SQRT2+1e-9);
+      const xx=GX0+(k/(N/2))*GW,yy=CY-(db/20+1)*DY;k>1?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
+    mathInfo='FFT  20 dB/del  '+si(fs/2/12,'Hz')+'/del';return}
+  const op=S.math.op,vd=op==='MUL'?vdivOf(0)*vdivOf(1):vdivOf(0);x.beginPath();
+  for(let k=0;k<f.n;k++){const v=op==='ADD'?a[k]+b[k]:op==='SUB'?a[k]-b[k]:a[k]*b[k];
+    const xx=CX+((f.trel[k]-S.hpos)/td)*DX,yy=CY-(v/vd)*DY;k?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
+  mathInfo={ADD:'A+B',SUB:'A−B',MUL:'A×B'}[op]+'  '+si(vd,op==='MUL'?'V²':'V')+'/del'}
+let mathInfo='';
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;
+  if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-TAU/len,wr=Math.cos(a),wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const ur=re[i+j],ui=im[i+j],
+      vr=re[i+j+len/2]*cr-im[i+j+len/2]*ci,vi=re[i+j+len/2]*ci+im[i+j+len/2]*cr;
+      re[i+j]=ur+vr;im[i+j]=ui+vi;re[i+j+len/2]=ur-vr;im[i+j+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+
+function marker(x,side,yy,color,text){x.fillStyle=color;x.beginPath();
+  const cyy=clamp(yy,GY0+6,GY0+GH-6);
+  if(side==='L'){x.moveTo(GX0,cyy);x.lineTo(GX0-0,cyy);x.rect(0,cyy-7,9,14);x.moveTo(9,cyy-7);x.lineTo(15,cyy);x.lineTo(9,cyy+7)}
+  else{x.moveTo(W-1,cyy-7);x.lineTo(W-9,cyy-7);x.lineTo(W-15,cyy);x.lineTo(W-9,cyy+7);x.lineTo(W-1,cyy+7)}
+  x.fill();x.fillStyle='#000';x.font='bold 10px Consolas';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(text,side==='L'?6:W-6,cyy+.5)}
+function drawOverlay(x){x.clearRect(0,0,W,H);if(S.hmode==='XY')return;
+  for(const i of [0,1])if(S.ch[i].on)marker(x,'L',CY-S.ch[i].pos*DY,COL[i],String(i+1));
+  const ts=S.trig.src;marker(x,'R',CY-(S.trig.level/vdivOf(ts)+S.ch[ts].pos)*DY,TCOL,'T');
+  const tx=CX-(S.hpos/tdiv())*DX;x.fillStyle=TCOL;x.beginPath();const cx_=clamp(tx,GX0+6,GX0+GW-6);
+  x.moveTo(cx_-7,GY0);x.lineTo(cx_+7,GY0);x.lineTo(cx_,GY0+9);x.fill();
+  if(tx<GX0||tx>GX0+GW){x.font='bold 11px Consolas';x.fillText(tx<GX0?'◀':'▶',cx_+(tx<GX0?12:-12),GY0+7)}
+  const c=S.cur;if(c.mode!=='OFF'){x.save();x.setLineDash([5,4]);x.lineWidth=1.3;x.strokeStyle='#7fd0ff';x.font='bold 11px Consolas';x.fillStyle='#7fd0ff';
+    if(c.mode==='TIME')for(const [n,v] of [['A',c.ta],['B',c.tb]]){const xx=CX+v*DX;x.beginPath();x.moveTo(xx,GY0);x.lineTo(xx,GY0+GH);x.stroke();x.fillText(n,xx+4,GY0+GH-6)}
+    else for(const [n,v] of [['A',c.va],['B',c.vb]]){const yy=CY-v*DY;x.beginPath();x.moveTo(GX0,yy);x.lineTo(GX0+GW,yy);x.stroke();x.fillText(n,GX0+GW-14,yy-4)}
+    x.restore()}}
+
+// ======================================================================= besedila na zaslonu
+const $=id=>document.getElementById(id);
+function hud(){const st=S.status==='TD'?'<span class="tag st-run">T\'D</span>':S.status==='STOP'?'<span class="tag st-stop">STOP</span>':
+    S.status==='WAIT'?'<span class="tag st-wait">WAIT</span>':'<span class="tag st-auto">AUTO</span>';
+  const sl={R:'↑',F:'↓',E:'↕'}[S.trig.slope];
+  $('topbar').innerHTML=`<b style="color:#8fb4ff">Hantek</b>${st}<span class="tag">${S.trig.sweep==='SINGLE'?'SINGLE':S.trig.sweep}</span>
+    <span style="flex:1"></span><span>◆ ${si(S.hpos,'s')}</span><span class="tag">${frame?si(frame.sr,'Sa/s'):'–'} / ${DEPTHL[S.acq.di]}</span>`;
+  const chb=i=>{const c=S.ch[i];return `<span class="chbox${c.on?'':' off'}" style="background:${COL[i]}">${i+1}</span><span${c.on?'':' style="opacity:.35"'}>${si(vdivOf(i),'V')} ${c.coup}${c.bw?' BW':''} ${c.probe}X</span>`};
+  $('botbar').innerHTML=`${chb(0)}${chb(1)}<span style="flex:1"></span>${S.math.op!=='OFF'?`<span style="color:${MCOL}">${mathInfo}</span>`:''}
+    <span class="tag">H ${si(tdiv(),'s')}</span><span class="tag" style="color:${TCOL}">T CH${S.trig.src+1} ${sl} ${si(S.trig.level,'V')}</span>`;
+  // meritve na zaslonu
+  const i=S.meas.src,m=S.ch[i].on?measure(i):null;
+  $('measrow').innerHTML=m&&S.hmode==='YT'?[['Frek',si(m.freq,'Hz',4)],['Vpp',si(m.vpp,'V')],['Vrms',si(m.vrms,'V')],['Perioda',si(m.per,'s')]]
+    .map(([l,v])=>`<span style="color:${COL[i]}">${l}: ${v}</span>`).join(''):'';
+  const mt=$('meastable');if(S.meas.all&&m){mt.style.display='block';mt.style.color=COL[i];
+    mt.innerHTML=`CH${i+1}<br>`+[['Vmax',si(m.vmax,'V')],['Vmin',si(m.vmin,'V')],['Vpp',si(m.vpp,'V')],['Vpovp',si(m.vavg,'V')],['Vrms',si(m.vrms,'V')],
+      ['Frekvenca',si(m.freq,'Hz',4)],['Perioda',si(m.per,'s')],['Del. cikel',m.duty==null?'?':m.duty.toFixed(1).replace('.',',')+' %']]
+      .map(([l,v])=>`${l.padEnd(10,' ')} ${v}`).join('<br>')}else mt.style.display='none';
+  const cb=$('curbox'),c=S.cur;if(c.mode!=='OFF'&&!S.meas.all){cb.style.display='block';
+    if(c.mode==='TIME'){const a=c.ta*tdiv()+S.hpos,b=c.tb*tdiv()+S.hpos,d=b-a;
+      cb.innerHTML=`A: ${si(a,'s')}<br>B: ${si(b,'s')}<br>ΔT: ${si(d,'s')}<br>1/ΔT: ${si(d?1/Math.abs(d):null,'Hz')}`}
+    else{const vd=vdivOf(c.src),p=S.ch[c.src].pos,a=(c.va-p)*vd,b=(c.vb-p)*vd;
+      cb.innerHTML=`<span style="color:${COL[c.src]}">CH${c.src+1}</span><br>A: ${si(a,'V')}<br>B: ${si(b,'V')}<br>ΔV: ${si(b-a,'V')}`}}
+  else cb.style.display='none';
+  const vb=$('v0box');if(S.v0&&S.menu){const it=MENUS[S.menu]().it.find(t=>t.v0===S.v0);
+    if(it){vb.style.display='block';vb.innerHTML=`⟳ V0 &nbsp;${it.l}: <b>${it.v}</b>`}else vb.style.display='none'}else vb.style.display='none';
+  readouts()}
+function readouts(){const ro=$('readouts'),T=[];
+  for(const i of [0,1]){if(!S.ch[i].on)continue;const m=measure(i);if(!m)continue;
+    T.push(['CH'+(i+1)+' frekvenca',si(m.freq,'Hz',4),COL[i]],['CH'+(i+1)+' Vpp',si(m.vpp,'V'),COL[i]],['CH'+(i+1)+' Vrms',si(m.vrms,'V'),COL[i]])}
+  const c=S.cur;if(c.mode==='TIME'){const d=(c.tb-c.ta)*tdiv();T.push(['Kurzor ΔT',si(d,'s'),'#7fd0ff'],['Kurzor 1/ΔT',si(d?1/Math.abs(d):null,'Hz'),'#7fd0ff'])}
+  else if(c.mode==='VOLT'){T.push(['Kurzor ΔV (CH'+(c.src+1)+')',si((c.vb-c.va)*vdivOf(c.src),'V'),'#7fd0ff'])}
+  ro.style.gridTemplateColumns=`repeat(${Math.max(T.length,1)},1fr)`;
+  ro.innerHTML=T.map(([l,v,col])=>`<div class="tile" style="--c:${col}"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}
+
+function refreshKeys(){for(const id in KEYS){const k=KEYS[id];if(!k.lit)continue;const c=k.lit();
+  k.el.classList.toggle('lit',!!c);if(c)k.el.style.setProperty('--lit',c)}}
+
+let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1900)}
+function toggleHelp(v){$('help').style.display=v?'flex':'none'}
+
+// kurzorji z miško
+let dragCur=null;
+co.addEventListener('pointerdown',e=>{const c=S.cur;if(c.mode==='OFF')return;const r=co.getBoundingClientRect();
+  const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+  if(c.mode==='TIME'){const da=Math.abs(CX+c.ta*DX-x),db=Math.abs(CX+c.tb*DX-x);dragCur=da<db?'ta':'tb'}
+  else{const da=Math.abs(CY-c.va*DY-y),db=Math.abs(CY-c.vb*DY-y);dragCur=da<db?'va':'vb'}
+  co.setPointerCapture(e.pointerId);moveCur(x,y)});
+co.addEventListener('pointermove',e=>{if(!dragCur)return;const r=co.getBoundingClientRect();
+  moveCur((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height)});
+co.addEventListener('pointerup',()=>dragCur=null);
+function moveCur(x,y){const c=S.cur;if(dragCur[0]==='t')c[dragCur]=clamp((x-CX)/DX,-6,6);else c[dragCur]=clamp((CY-y)/DY,-4,4)}
+
+// posnetek zaslona
+function savePNG(){const c=document.createElement('canvas');c.width=cg.width;c.height=cg.height;const x=c.getContext('2d');
+  for(const s of [cg,ct,co])x.drawImage(s,0,0);x.setTransform(SCALE*DPR,0,0,SCALE*DPR,0,0);
+  x.fillStyle='rgba(18,24,32,.9)';x.fillRect(0,0,W,26);x.fillRect(0,H-26,W,26);x.font='bold 13px Consolas';x.textBaseline='middle';
+  x.fillStyle=COL[0];x.fillText(`CH1 ${si(vdivOf(0),'V')}/del`,10,H-13);x.fillStyle=COL[1];x.fillText(`CH2 ${si(vdivOf(1),'V')}/del`,150,H-13);
+  x.fillStyle='#ddd';x.fillText(`H ${si(tdiv(),'s')}/del   T CH${S.trig.src+1} ${si(S.trig.level,'V')}`,300,H-13);
+  x.fillText(`Hantek DSO2D10   ${new Date().toLocaleString('sl-SI')}`,10,13);
+  const a=document.createElement('a');a.download='osciloskop_'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast('Posnetek zaslona shranjen')}
+
+// tipkovnica
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;const k=e.key;
+  const map={' ':runStop,s:single,S:single,a:autoSet,A:autoSet,f:force,F:force,'1':()=>chKey(0),'2':()=>chKey(1),
+    m:()=>openMenu('MEASURE'),c:()=>openMenu('CURSOR'),g:()=>openMenu('GEN'),t:()=>openMenu('TRIG'),
+    Escape:()=>{closeMenu();toggleHelp(false)},'?':()=>toggleHelp(true),
+    ArrowLeft:()=>turn('tdiv',-1),ArrowRight:()=>turn('tdiv',1),ArrowUp:()=>turn('vd1',1),ArrowDown:()=>turn('vd1',-1),
+    PageUp:()=>turn('tlev',1),PageDown:()=>turn('tlev',-1)};
+  if(map[k]){e.preventDefault();map[k]();renderMenu()}});
+$('sim2').onchange=e=>{S.sim2=e.target.value;toast('CH2 ← '+e.target.selectedOptions[0].text)};
+$('btnHelp').onclick=()=>toggleHelp(true);
+$('btnFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.addEventListener('click',()=>{renderMenu();refreshKeys()});
+setTimeout(()=>{renderMenu();refreshKeys()},0);
+
+// ======================================================================= zanka
+let lastHud=0,lastAcq=0;
+function loop(ts){
+  if(ts-lastAcq>30){acquire();lastAcq=ts}
+  drawGrid(xg);
+  if(frame){
+    if(S.disp.persist&&!clearTrace){if(newFrame){xt.save();xt.globalCompositeOperation='destination-out';
+        xt.fillStyle='rgba(0,0,0,.10)';xt.fillRect(0,0,W,H);xt.restore();drawTraces(xt,frame)}
+      else if(redrawStopped){xt.clearRect(0,0,W,H);drawTraces(xt,frame)}}
+    else{xt.clearRect(0,0,W,H);drawTraces(xt,frame)}}
+  newFrame=false;clearTrace=false;redrawStopped=false;
+  drawOverlay(xo);
+  if(ts-lastHud>150){hud();lastHud=ts}
+  requestAnimationFrame(loop)}
+fit();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

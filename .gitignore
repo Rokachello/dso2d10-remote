@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# izhod testnega skripta
+rezultati_*.txt
+signal*.csv
+signal*.bin
