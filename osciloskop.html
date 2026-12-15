@@ -16,7 +16,10 @@
     background:#1a1d21;border-bottom:1px solid #2a2e33}
   header h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.2px;white-space:nowrap}
   header .pill,header label{white-space:nowrap}
-  @media (max-width:1100px){#connpill{display:none}}
+  @media (max-width:1100px){#connpill{display:none}header select{max-width:170px}}
+  #lang{display:flex;border:1px solid #3a3f46;border-radius:6px;overflow:hidden}
+  header #lang button{border:0;border-radius:0;font-weight:700;color:var(--muted)}
+  header #lang button[aria-pressed=true]{background:#2d4a72;color:#fff}
   .pill{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #444;color:var(--muted)}
   .pill.sim{border-color:#8a6a1c;color:#ffcf5a;background:#2a2312}
   header .sp{flex:1}
@@ -123,7 +126,7 @@
   .tile{min-width:0;overflow:hidden;background:#1a1d22;border:1px solid #2b3037;border-left:6px solid var(--c);border-radius:10px;
     padding:8px 14px}
   .tile .l{font-size:14px;color:var(--muted)}
-  .tile .v{font:700 clamp(20px,2.5vw,48px)/1.1 Consolas,"Cascadia Mono",monospace;color:#fff;margin-top:2px;white-space:nowrap}
+  .tile .v{font:700 clamp(13px,calc(15vw/var(--n,6)),48px)/1.1 Consolas,"Cascadia Mono",monospace;color:#fff;margin-top:2px;white-space:nowrap}
 
   #help{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10}
   #help .card{background:#1c2026;border:1px solid #3a4048;border-radius:12px;padding:22px 28px;max-width:640px;
@@ -134,24 +137,25 @@
 </head>
 <body>
 <header>
-  <h1>Osciloskop Hantek DSO2D10</h1>
-  <span class="pill sim" id="connpill">SIMULACIJA – osciloskop ni priključen</span>
+  <h1 class="i18n">Osciloskop Hantek DSO2D10</h1>
+  <span class="pill sim i18n" id="connpill">SIMULACIJA – osciloskop ni priključen</span>
   <span class="sp"></span>
   <label for="sim2">CH2 ←</label>
   <select id="sim2">
-    <option value="RC">generator skozi RC-filter (1,6 kHz)</option>
-    <option value="CAL">kalibracijski izhod 1 kHz</option>
-    <option value="MAINS">omrežna napetost 50 Hz (transformator)</option>
+    <option class="i18n" value="RC">generator skozi RC-filter (1,6 kHz)</option>
+    <option class="i18n" value="CAL">kalibracijski izhod 1 kHz</option>
+    <option class="i18n" value="MAINS">omrežna napetost 50 Hz (transformator)</option>
   </select>
   <button id="btnHelpers" title="Pokaži ali skrij modre pomožne kontrole ob vrtljivih gumbih">Pomožne kontrole: vklop</button>
-  <button id="btnHelp">Pomoč (?)</button>
-  <button id="btnFull">Celozaslonsko</button>
+  <button id="btnHelp" class="i18n">Pomoč (?)</button>
+  <button id="btnFull" class="i18n">Celozaslonsko</button>
+  <div id="lang" role="group" aria-label="Jezik / Language"><button data-lang="si" lang="sl" title="Slovenščina">SI</button><button data-lang="en" lang="en" title="English">EN</button></div>
 </header>
 
 <div id="stage"><div id="scope"></div></div>
 <div id="readouts"></div>
 
-<div id="help"><div class="card">
+<div id="help"><div class="card" data-help="si">
   <h2>Pomoč</h2>
   Vrtljive gumbe vrtiš s <b>kolescem miške</b> ali jih <b>vlečeš</b> gor/dol. <b>Dvojni klik</b> na gumb
   POSITION ga postavi na nič, na TRIGGER LEVEL pa nastavi nivo na 50 %.<br>
@@ -165,6 +169,20 @@
   <span style="color:#9aa3ad">To je osnutek: signal je simuliran. Ko bo osciloskop priključen, bodo isti gumbi
   pošiljali ukaze SCPI prek USB.</span>
   <div style="text-align:right;margin-top:14px"><button onclick="toggleHelp(false)" style="font-size:14px;padding:6px 14px">Zapri</button></div>
+</div><div class="card" data-help="en" lang="en" hidden>
+  <h2>Help</h2>
+  Turn a knob with the <b>mouse wheel</b> or by <b>dragging</b> it up/down. <b>Double-click</b> a POSITION knob
+  to reset it to zero, or TRIGGER LEVEL to set the level to 50%.<br>
+  Keys F1–F6 to the right of the screen select menu items (you can also click the on-screen menu).
+  Items marked <b>⟳ V0</b> are adjusted with the V0 knob. Cursors can be dragged on the screen with the mouse.
+  Clicking the CH2 input switches its simulated signal.<br><br>
+  <kbd>Space</kbd> RUN/STOP &nbsp; <kbd>S</kbd> SINGLE &nbsp; <kbd>A</kbd> AUTO SET &nbsp; <kbd>F</kbd> FORCE<br>
+  <kbd>←</kbd><kbd>→</kbd> SEC/DIV &nbsp; <kbd>↑</kbd><kbd>↓</kbd> VOLTS/DIV CH1 &nbsp; <kbd>PgUp</kbd><kbd>PgDn</kbd> trigger level<br>
+  <kbd>1</kbd> <kbd>2</kbd> channel menu &nbsp; <kbd>M</kbd> measure &nbsp; <kbd>C</kbd> cursors &nbsp; <kbd>G</kbd> generator &nbsp;
+  <kbd>T</kbd> trigger &nbsp; <kbd>Esc</kbd> close menu<br><br>
+  <span style="color:#9aa3ad">This is a draft: the signal is simulated. Once an oscilloscope is connected, the same
+  controls will send SCPI commands over USB.</span>
+  <div style="text-align:right;margin-top:14px"><button onclick="toggleHelp(false)" style="font-size:14px;padding:6px 14px">Close</button></div>
 </div></div>
 
 <script>
@@ -196,6 +214,137 @@ function defaults(){return{
 }}
 let S=defaults();
 
+// ======================================================================= jezik
+// Izvirna besedila so slovenska; tr() jih v načinu EN zamenja po slovarju.
+const EN={
+  'Osciloskop Hantek DSO2D10':'Hantek DSO2D10 Oscilloscope',
+  'SIMULACIJA – osciloskop ni priključen':'SIMULATION – no oscilloscope connected',
+  'generator skozi RC-filter (1,6 kHz)':'generator through RC filter (1.6 kHz)',
+  'kalibracijski izhod 1 kHz':'1 kHz probe compensation output',
+  'omrežna napetost 50 Hz (transformator)':'50 Hz mains (via transformer)',
+  'Pomožne kontrole: vklop':'Helper controls: on',
+  'Pomožne kontrole: izklop':'Helper controls: off',
+  'Pokaži ali skrij modre pomožne kontrole ob vrtljivih gumbih':'Show or hide the blue helper controls next to the knobs',
+  'Pomoč (?)':'Help (?)',
+  'Celozaslonsko':'Full screen',
+  'modre kontrole so dodatek za miško – na pravem osciloskopu jih ni':'blue controls are a mouse aid – the real oscilloscope does not have them',
+  'Vklop':'On',
+  'Izklop':'Off',
+  'Sklopitev':'Coupling',
+  'Omejitev BW':'BW Limit',
+  'Polna':'Full',
+  'Sonda':'Probe',
+  'Obrni':'Invert',
+  'Položaj':'Position',
+  'na 0':'Set to 0',
+  'Kanal':'Channel',
+  'Prožilec':'Trigger',
+  'Tip':'Type',
+  'Rob':'Edge',
+  'Vir':'Source',
+  'Fronta':'Slope',
+  '↑ Naraščajoča':'↑ Rising',
+  '↓ Padajoča':'↓ Falling',
+  '↕ Obe':'↕ Either',
+  'Način':'Mode',
+  'Nivo':'Level',
+  'na 50 %':'Set to 50%',
+  'Zadrževanje':'Holdoff',
+  'Zajem':'Acquire',
+  'Vršni':'Peak',
+  'Povprečje':'Average',
+  'Visoka loč.':'High Res',
+  'Povprečenje':'Averages',
+  'Globina pomnilnika':'Memory Depth',
+  'Vzorčenje':'Sample Rate',
+  'Prikaz':'Display',
+  'Vektorji':'Vectors',
+  'Točke':'Dots',
+  'Obstojnost':'Persist',
+  'Mreža':'Grid',
+  'Osi':'Axes',
+  'Brez':'None',
+  'Svetlost':'Brightness',
+  'Počisti':'Clear',
+  'zaslon':'Screen',
+  'Kurzorji':'Cursor',
+  'Čas':'Time',
+  'Napetost':'Voltage',
+  'Premikaj':'Select',
+  'Namig':'Hint',
+  'vleci z miško':'drag with mouse',
+  'Meritve':'Measure',
+  'Vse meritve':'All Measure',
+  'Matematika':'Math',
+  'Operacija':'Operation',
+  'Vir A':'Source A',
+  'Vir B':'Source B',
+  'FFT okno':'FFT Window',
+  'Vodoravno':'Horizontal',
+  'Izhod':'Output',
+  'Oblika':'Wave',
+  'Frekvenca':'Frequency',
+  'Amplituda':'Amplitude',
+  'Delovni cikel':'Duty Cycle',
+  'Sinus':'Sine',
+  'Pravokotnik':'Square',
+  'Žaga':'Ramp',
+  'Eksp.':'Exp',
+  'Šum':'Noise',
+  'Shrani':'Save/Recall',
+  'Nastavitve':'Setup',
+  'shrani':'Save',
+  'naloži':'Recall',
+  'Posnetek zaslona':'Screenshot',
+  'Sistem':'Utility',
+  'Simulacija':'Simulation',
+  'Jezik':'Language',
+  'Različica':'Version',
+  'osnutek 0.1':'draft 0.1',
+  'Frek':'Freq',
+  'Perioda':'Period',
+  'Vpovp':'Vavg',
+  'Del. cikel':'Duty',
+  'frekvenca':'frequency',
+  'Kurzor':'Cursor',
+  '/del':'/div',
+  'Privzete nastavitve':'Default setup',
+  'V osnutku je na voljo prožilec na rob':'Only edge trigger is available in this draft',
+  'Nastavitve shranjene':'Setup saved',
+  'Ni shranjenih nastavitev':'No saved setup',
+  'Nastavitve naložene':'Setup recalled',
+  'V0: najprej izberi postavko z oznako ⟳ V0 v meniju':'V0: first select a menu item marked ⟳ V0',
+  'Posnetek zaslona shranjen':'Screenshot saved',
+  'Dekodiranje vodil: pride v pravem programu':'Bus decoding: coming with the real connection',
+  'Burst: pride v pravem programu':'Burst: coming with the real connection',
+  'CH1 je v simulaciji povezan na izhod generatorja (WAVE GEN)':'In the simulation CH1 is connected to the generator output (WAVE GEN)',
+  'V0 – večnamenski gumb':'V0 – multipurpose knob',
+  'Zmanjšaj izbrano vrednost':'Decrease the selected value',
+  'Povečaj izbrano vrednost':'Increase the selected value',
+  'Nivo prožilca (dvojni klik = 50 %)':'Trigger level (double-click = 50%)',
+  'Nivo prožilca nižje':'Trigger level down',
+  'Nivo prožilca višje':'Trigger level up',
+  'Položaj CH1 (dvojni klik = 0)':'CH1 position (double-click = 0)',
+  'Položaj CH2 (dvojni klik = 0)':'CH2 position (double-click = 0)',
+  'CH1 dol':'CH1 down',
+  'CH1 gor':'CH1 up',
+  'CH2 dol':'CH2 down',
+  'CH2 gor':'CH2 up',
+  'Manj V/del (večji signal)':'Fewer V/div (larger signal)',
+  'Več V/del (manjši signal)':'More V/div (smaller signal)',
+  'Vodoravni položaj (dvojni klik = 0)':'Horizontal position (double-click = 0)',
+  'Signal levo':'Signal left',
+  'Signal desno':'Signal right',
+  'Manj časa na razdelek':'Less time per division',
+  'Več časa na razdelek':'More time per division',
+  'CH1 ← izhod generatorja':'CH1 ← generator output',
+  'Klikni za drug signal na CH2':'Click for a different CH2 signal',
+  'Izhod generatorja':'Generator output',
+};
+let LANG=localStorage.getItem('dso_lang')==='en'?'en':'si';
+const tr=s=>LANG==='en'&&typeof s==='string'?(EN[s]??s):s;
+const dec=s=>LANG==='en'?s:s.replace('.',',');
+
 // ======================================================================= pomožne
 const frac=x=>x-Math.floor(x);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -210,7 +359,7 @@ function si(v,unit,dig=3){
   const p=P.find(([m])=>a>=m*0.9995)||P[P.length-1];
   const x=v/p[0];let d=Math.max(0,dig-1-Math.floor(Math.log10(Math.abs(x))+1e-9));
   let s=x.toFixed(d);if(d>0&&s.replace(/[-.]/g,'').replace(/^0+/,'').length>dig)s=x.toFixed(d-1);
-  return s.replace('.',',')+' '+p[1]+unit}
+  return dec(s)+' '+p[1]+unit}
 const vdivOf=i=>VB[S.ch[i].vi]*S.ch[i].probe;
 const tdiv=()=>TD[S.ti];
 
@@ -388,7 +537,7 @@ box(1448,352,140,128);
 key('gen',1489,366,58,30,'WAVE<br>GEN',()=>openMenu('GEN'),()=>S.gen.on?'#7fd0ff':null);
 rkey('burst',1518,428,14,null,()=>toast('Burst: pride v pravem programu'));lbl(1518,458,'BURST','sm');
 el('div','legend',px({left:1452,top:540,width:128}),
-  '<span class="kpill noval" style="position:static;display:inline-flex;width:34px;height:16px;vertical-align:middle"></span> modre kontrole so dodatek za miško – na pravem osciloskopu jih ni');
+  '<span class="kpill noval" style="position:static;display:inline-flex;width:34px;height:16px;vertical-align:middle"></span> <span class="i18n">modre kontrole so dodatek za miško – na pravem osciloskopu jih ni</span>');
 
 // --- vertikalno
 const C1=1137,C2=1259;
@@ -520,7 +669,7 @@ const MENUS={
     {l:'Nastavitve',v:'naloži',a:()=>{const j=localStorage.getItem('dso_setup');if(!j)return toast('Ni shranjenih nastavitev');
       S=Object.assign(defaults(),JSON.parse(j));S.menu='SAVE';rcC.key=null;document.getElementById('sim2').value=S.sim2;toast('Nastavitve naložene')}},
     {l:'Posnetek zaslona',v:'PNG',a:savePNG},{},{},{}]}),
-  UTILITY:()=>({t:'Sistem',it:[{l:'Način',v:'Simulacija'},{l:'Jezik',v:'Slovenščina'},{l:'Različica',v:'osnutek 0.1'},{},{},{}]}),
+  UTILITY:()=>({t:'Sistem',it:[{l:'Način',v:'Simulacija'},{l:'Jezik',v:LANG==='en'?'English':'Slovenščina',a:()=>setLang(LANG==='en'?'si':'en')},{l:'Različica',v:'osnutek 0.1'},{},{},{}]}),
 };
 function openMenu(m,keep){if(S.menu===m&&!keep){closeMenu();return}S.menu=m;S.v0=null;renderMenu()}
 function closeMenu(){S.menu=null;S.v0=null;renderMenu()}
@@ -529,8 +678,8 @@ function fkey(k){if(k===0){if(S.menu)closeMenu();return}if(!S.menu)return;
   if(it.v0)S.v0=it.v0;if(it.a)it.a();renderMenu();refreshKeys();redrawStopped=true}
 function renderMenu(){const sm=document.getElementById('softmenu');if(!S.menu){sm.style.display='none';return}
   const m=MENUS[S.menu]();sm.style.display='block';
-  sm.innerHTML=`<div class="ttl" style="${m.c?'box-shadow:inset 0 -4px 0 '+m.c:''}">${m.t}</div>`+
-    m.it.map((it,k)=>it.l?`<div class="it${it.v0&&S.v0===it.v0?' act':''}" data-k="${k+1}"><span class="l">${it.l}</span><span class="v">${it.v??''}</span></div>`
+  sm.innerHTML=`<div class="ttl" style="${m.c?'box-shadow:inset 0 -4px 0 '+m.c:''}">${tr(m.t)}</div>`+
+    m.it.map((it,k)=>it.l?`<div class="it${it.v0&&S.v0===it.v0?' act':''}" data-k="${k+1}"><span class="l">${tr(it.l)}</span><span class="v">${tr(it.v)??''}</span></div>`
       :`<div class="it empty"></div>`).join('');
   sm.querySelectorAll('.it[data-k]').forEach(d=>d.onclick=()=>fkey(+d.dataset.k))}
 function v0Turn(dir){const g=S.gen;
@@ -591,11 +740,11 @@ function drawMath(x,f){x.strokeStyle=MCOL;x.lineWidth=1.6;const a=f.chs[0].y,b=f
     fft(re,im);const fs=(N-1)/(f.trel[f.n-1]-f.trel[0]);x.beginPath();
     for(let k=1;k<N/2;k++){const amp=Math.hypot(re[k],im[k])/N*4,db=20*Math.log10(amp/Math.SQRT2+1e-9);
       const xx=GX0+(k/(N/2))*GW,yy=CY-(db/20+1)*DY;k>1?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
-    mathInfo='FFT  20 dB/del  '+si(fs/2/12,'Hz')+'/del';return}
+    mathInfo='FFT  20 dB'+tr('/del')+'  '+si(fs/2/12,'Hz')+tr('/del');return}
   const op=S.math.op,vd=op==='MUL'?vdivOf(0)*vdivOf(1):vdivOf(0);x.beginPath();
   for(let k=0;k<f.n;k++){const v=op==='ADD'?a[k]+b[k]:op==='SUB'?a[k]-b[k]:a[k]*b[k];
     const xx=CX+((f.trel[k]-S.hpos)/td)*DX,yy=CY-(v/vd)*DY;k?x.lineTo(xx,yy):x.moveTo(xx,yy)}x.stroke();
-  mathInfo={ADD:'A+B',SUB:'A−B',MUL:'A×B'}[op]+'  '+si(vd,op==='MUL'?'V²':'V')+'/del'}
+  mathInfo={ADD:'A+B',SUB:'A−B',MUL:'A×B'}[op]+'  '+si(vd,op==='MUL'?'V²':'V')+tr('/del')}
 let mathInfo='';
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;
   if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
@@ -634,11 +783,11 @@ function hud(){const st=S.status==='TD'?'<span class="tag st-run">T\'D</span>':S
   // meritve na zaslonu
   const i=S.meas.src,m=S.ch[i].on?measure(i):null;
   $('measrow').innerHTML=m&&S.hmode==='YT'?[['Frek',si(m.freq,'Hz',4)],['Vpp',si(m.vpp,'V')],['Vrms',si(m.vrms,'V')],['Perioda',si(m.per,'s')]]
-    .map(([l,v])=>`<span style="color:${COL[i]}">${l}: ${v}</span>`).join(''):'';
+    .map(([l,v])=>`<span style="color:${COL[i]}">${tr(l)}: ${v}</span>`).join(''):'';
   const mt=$('meastable');if(S.meas.all&&m){mt.style.display='block';mt.style.color=COL[i];
     mt.innerHTML=`CH${i+1}<br>`+[['Vmax',si(m.vmax,'V')],['Vmin',si(m.vmin,'V')],['Vpp',si(m.vpp,'V')],['Vpovp',si(m.vavg,'V')],['Vrms',si(m.vrms,'V')],
-      ['Frekvenca',si(m.freq,'Hz',4)],['Perioda',si(m.per,'s')],['Del. cikel',m.duty==null?'?':m.duty.toFixed(1).replace('.',',')+' %']]
-      .map(([l,v])=>`${l.padEnd(10,' ')} ${v}`).join('<br>')}else mt.style.display='none';
+      ['Frekvenca',si(m.freq,'Hz',4)],['Perioda',si(m.per,'s')],['Del. cikel',m.duty==null?'?':dec(m.duty.toFixed(1))+' %']]
+      .map(([l,v])=>`${tr(l).padEnd(10,' ')} ${v}`).join('<br>')}else mt.style.display='none';
   const cb=$('curbox'),c=S.cur;if(c.mode!=='OFF'&&!S.meas.all){cb.style.display='block';
     if(c.mode==='TIME'){const a=c.ta*tdiv()+S.hpos,b=c.tb*tdiv()+S.hpos,d=b-a;
       cb.innerHTML=`A: ${si(a,'s')}<br>B: ${si(b,'s')}<br>ΔT: ${si(d,'s')}<br>1/ΔT: ${si(d?1/Math.abs(d):null,'Hz')}`}
@@ -646,21 +795,21 @@ function hud(){const st=S.status==='TD'?'<span class="tag st-run">T\'D</span>':S
       cb.innerHTML=`<span style="color:${COL[c.src]}">CH${c.src+1}</span><br>A: ${si(a,'V')}<br>B: ${si(b,'V')}<br>ΔV: ${si(b-a,'V')}`}}
   else cb.style.display='none';
   const vb=$('v0box');if(S.v0&&S.menu){const it=MENUS[S.menu]().it.find(t=>t.v0===S.v0);
-    if(it){vb.style.display='block';vb.innerHTML=`⟳ V0 &nbsp;${it.l}: <b>${it.v}</b>`}else vb.style.display='none'}else vb.style.display='none';
+    if(it){vb.style.display='block';vb.innerHTML=`⟳ V0 &nbsp;${tr(it.l)}: <b>${tr(it.v)}</b>`}else vb.style.display='none'}else vb.style.display='none';
   for(const id in KVAL){const h=KVAL[id].fn();if(KVAL[id].el.innerHTML!==h)KVAL[id].el.innerHTML=h}
   readouts()}
 function readouts(){const ro=$('readouts'),T=[];
   for(const i of [0,1]){if(!S.ch[i].on)continue;const m=measure(i);if(!m)continue;
-    T.push(['CH'+(i+1)+' frekvenca',si(m.freq,'Hz',4),COL[i]],['CH'+(i+1)+' Vpp',si(m.vpp,'V'),COL[i]],['CH'+(i+1)+' Vrms',si(m.vrms,'V'),COL[i]])}
-  const c=S.cur;if(c.mode==='TIME'){const d=(c.tb-c.ta)*tdiv();T.push(['Kurzor ΔT',si(d,'s'),'#7fd0ff'],['Kurzor 1/ΔT',si(d?1/Math.abs(d):null,'Hz'),'#7fd0ff'])}
-  else if(c.mode==='VOLT'){T.push(['Kurzor ΔV (CH'+(c.src+1)+')',si((c.vb-c.va)*vdivOf(c.src),'V'),'#7fd0ff'])}
-  ro.style.gridTemplateColumns=`repeat(${Math.max(T.length,1)},1fr)`;
+    T.push(['CH'+(i+1)+' '+tr('frekvenca'),si(m.freq,'Hz',4),COL[i]],['CH'+(i+1)+' Vpp',si(m.vpp,'V'),COL[i]],['CH'+(i+1)+' Vrms',si(m.vrms,'V'),COL[i]])}
+  const c=S.cur;if(c.mode==='TIME'){const d=(c.tb-c.ta)*tdiv();T.push([tr('Kurzor')+' ΔT',si(d,'s'),'#7fd0ff'],[tr('Kurzor')+' 1/ΔT',si(d?1/Math.abs(d):null,'Hz'),'#7fd0ff'])}
+  else if(c.mode==='VOLT'){T.push([tr('Kurzor')+' ΔV (CH'+(c.src+1)+')',si((c.vb-c.va)*vdivOf(c.src),'V'),'#7fd0ff'])}
+  ro.style.setProperty('--n',Math.max(T.length,6));ro.style.gridTemplateColumns=`repeat(${Math.max(T.length,1)},1fr)`;
   ro.innerHTML=T.map(([l,v,col])=>`<div class="tile" style="--c:${col}"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('')}
 
 function refreshKeys(){for(const id in KEYS){const k=KEYS[id];if(!k.lit)continue;const c=k.lit();
   k.el.classList.toggle('lit',!!c);if(c)k.el.style.setProperty('--lit',c)}}
 
-let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1900)}
+let tt=null;function toast(m){const t=$('toast');t.textContent=tr(m);t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1900)}
 function toggleHelp(v){$('help').style.display=v?'flex':'none'}
 
 // kurzorji z miško
@@ -679,9 +828,9 @@ function moveCur(x,y){const c=S.cur;if(dragCur[0]==='t')c[dragCur]=clamp((x-CX)/
 function savePNG(){const c=document.createElement('canvas');c.width=cg.width;c.height=cg.height;const x=c.getContext('2d');
   for(const s of [cg,ct,co])x.drawImage(s,0,0);x.setTransform(SCALE*Z*DPR,0,0,SCALE*Z*DPR,0,0);
   x.fillStyle='rgba(18,24,32,.9)';x.fillRect(0,0,W,26);x.fillRect(0,H-26,W,26);x.font='bold 13px Consolas';x.textBaseline='middle';
-  x.fillStyle=COL[0];x.fillText(`CH1 ${si(vdivOf(0),'V')}/del`,10,H-13);x.fillStyle=COL[1];x.fillText(`CH2 ${si(vdivOf(1),'V')}/del`,150,H-13);
-  x.fillStyle='#ddd';x.fillText(`H ${si(tdiv(),'s')}/del   T CH${S.trig.src+1} ${si(S.trig.level,'V')}`,300,H-13);
-  x.fillText(`Hantek DSO2D10   ${new Date().toLocaleString('sl-SI')}`,10,13);
+  x.fillStyle=COL[0];x.fillText(`CH1 ${si(vdivOf(0),'V')}${tr('/del')}`,10,H-13);x.fillStyle=COL[1];x.fillText(`CH2 ${si(vdivOf(1),'V')}${tr('/del')}`,150,H-13);
+  x.fillStyle='#ddd';x.fillText(`H ${si(tdiv(),'s')}${tr('/del')}   T CH${S.trig.src+1} ${si(S.trig.level,'V')}`,300,H-13);
+  x.fillText(`Hantek DSO2D10   ${new Date().toLocaleString(LANG==='en'?'en-GB':'sl-SI')}`,10,13);
   const a=document.createElement('a');a.download='osciloskop_'+Date.now()+'.png';a.href=c.toDataURL('image/png');a.click();toast('Posnetek zaslona shranjen')}
 
 // tipkovnica
@@ -694,10 +843,20 @@ addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;const k=e.k
   if(map[k]){e.preventDefault();map[k]();renderMenu()}});
 $('sim2').onchange=e=>{S.sim2=e.target.value;toast('CH2 ← '+e.target.selectedOptions[0].text)};
 $('btnHelp').onclick=()=>toggleHelp(true);
-function setHelpers(on){document.body.classList.toggle('nohelpers',!on);$('btnHelpers').textContent='Pomožne kontrole: '+(on?'vklop':'izklop');
+function setHelpers(on){document.body.classList.toggle('nohelpers',!on);$('btnHelpers').textContent=tr('Pomožne kontrole: '+(on?'vklop':'izklop'));
   localStorage.setItem('dso_helpers',on?'1':'0')}
 $('btnHelpers').onclick=()=>setHelpers(document.body.classList.contains('nohelpers'));
 setHelpers(localStorage.getItem('dso_helpers')!=='0');
+function setLang(l){LANG=l;localStorage.setItem('dso_lang',l);
+  document.documentElement.lang=l==='en'?'en':'sl';
+  document.querySelectorAll('.i18n').forEach(e=>{e.dataset.si??=e.textContent;e.textContent=tr(e.dataset.si)});
+  document.querySelectorAll('[title]').forEach(e=>{e.dataset.siTitle??=e.title;e.title=tr(e.dataset.siTitle)});
+  document.querySelectorAll('[data-help]').forEach(e=>e.hidden=e.dataset.help!==l);
+  document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
+  document.title=tr('Osciloskop Hantek DSO2D10');
+  setHelpers(!document.body.classList.contains('nohelpers'));renderMenu();clearTrace=true}
+document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{setLang(b.dataset.lang);b.blur()});
+setLang(LANG);
 $('btnFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 document.addEventListener('click',()=>{renderMenu();refreshKeys()});
 setTimeout(()=>{renderMenu();refreshKeys()},0);

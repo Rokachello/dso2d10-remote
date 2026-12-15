@@ -2,12 +2,12 @@
 
 Upravljanje osciloskopa Hantek DSO2D10 (serija DSO2000) z računalnika prek USB/SCPI, z vmesnikom v podobi sprednje plošče, za prikaz meritev na projektorju pri pouku.
 
-> **English:** Control a Hantek DSO2D10 / DSO2000-series oscilloscope from a PC over USB (SCPI), with a front-panel-style web UI for showing live measurements on a projector. Early stage: the UI currently runs on a simulated signal, and `test_dso2d10.py` probes which SCPI commands your firmware supports. Documentation is in Slovenian; issues in English are welcome.
+> **English:** Control a Hantek DSO2D10 / DSO2000-series oscilloscope from a PC over USB (SCPI), with a front-panel-style web UI for showing live measurements on a projector. Early stage: the UI currently runs on a simulated signal, and `test_dso2d10.py` probes which SCPI commands your firmware supports. The UI is available in Slovenian and English (SI/EN switch in the top right corner). Documentation is in Slovenian; issues in English are welcome.
 
 **Stanje:** zgodnji osnutek. Vmesnik deluje s simuliranim signalom, povezava s pravim osciloskopom še ni narejena.
 
 ## Datoteke
-- `osciloskop.html` – osnutek vmesnika v podobi plošče DSO2D10. Signal je zaenkrat simuliran (CH1 = generator, CH2 = izbira v glavi strani). Odpri ga v brskalniku.
+- `osciloskop.html` – osnutek vmesnika v podobi plošče DSO2D10. Signal je zaenkrat simuliran (CH1 = generator, CH2 = izbira v glavi strani). Odpri ga v brskalniku. Jezik (SI/EN) izbereš desno zgoraj.
 - `test_dso2d10.py` – testni skript za pravi osciloskop prek USB (SCPI). Izpiše, kateri ukazi delujejo, in izmeri hitrost prenosa.
 
 ## Zagon testa
